@@ -23,6 +23,9 @@ def anchors(text):
 
 def check(root=ROOT,loaded=None):
     root=Path(root).resolve();cfg,texts,manifest=loaded or read_sources(root);links=0;blocks=0
+    # Preserve the primary phase-inventory diagnostic before checking its catalogue links.
+    guide=texts[GUIDE]
+    if re.findall(r'^# Phase (\d): ',guide,re.M)!=list('123456'):raise ValueError('Expected six ordered lifecycle phases.')
     for path,text in texts.items():
         if not path.endswith('.md'):continue
         md=metadata(text)
@@ -36,8 +39,7 @@ def check(root=ROOT,loaded=None):
             links+=1;p=root/path;dest=(p.parent/unquote(u.path)).resolve() if u.path else p
             if not dest.is_relative_to(root) or not dest.is_file():raise ValueError('Missing local source link: '+target)
             if u.fragment and unquote(u.fragment) not in anchors(dest.read_text()):raise ValueError('Missing source fragment: '+target)
-    guide=texts[GUIDE];agent=texts['AGENTS.md'];a=metadata(agent);g=metadata(guide);article=metadata(texts[ARTICLE])
-    if re.findall(r'^# Phase (\d): ',guide,re.M)!=list('123456'):raise ValueError('Expected six ordered lifecycle phases.')
+    agent=texts['AGENTS.md'];a=metadata(agent);g=metadata(guide);article=metadata(texts[ARTICLE])
     if '# Cross-Cutting Requirement: Manager Capability' not in guide or '# Applying the Framework and Reviewing Transitions' not in guide:raise ValueError('Required shared lifecycle guidance missing.')
     if re.findall(r'^## (\d+)\. ',agent,re.M)!=[str(i) for i in range(1,24)]:raise ValueError('Expected 23 agent guidance topics.')
     if a['sources']['guide_version']!=g['version']:raise ValueError('Guide metadata version mismatch.')
