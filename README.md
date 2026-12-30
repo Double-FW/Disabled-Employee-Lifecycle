@@ -35,12 +35,18 @@ The aim is equitable participation, independence, privacy, dignity and opportuni
 
 ## Lifecycle model
 
-1. **Awareness and Attraction:** usable recruitment communications, relevant role requirements and credible inclusion claims.
-2. **Recruitment and Hiring:** accessible preparation and assessment against necessary work, with appropriate alternatives and accountable decisions.
-3. **Onboarding and Early Experience:** working access, information and support from pre-start through real tasks.
-4. **Day-to-Day Work and Enablement:** systems, benefits, communication, work design, effort, chosen assistance and independence.
-5. **Career Development and Progression:** accessible learning, feedback, opportunity and relevant criteria without stereotypes.
-6. **Exit and Alumni Engagement:** usable exit/retirement processes, voluntary feedback and optional continuing contact with appropriate information boundaries.
+The six phases are practitioner guidance for local adoption, not evaluated outcomes or assigned responsibilities.
+
+| Source phase | Intended purpose | Evidence or decision boundary |
+| --- | --- | --- |
+| [Phase 1: Awareness and Attraction](Accessibility%20in%20the%20Employee%20Lifecycle.md#phase-1-awareness-and-attraction) | Find accessible recruitment information and understand credible employer claims. | Check actual formats, access and voluntary feedback; application numbers alone do not establish trust. |
+| [Phase 2: Recruitment and Hiring](Accessibility%20in%20the%20Employee%20Lifecycle.md#phase-2-recruitment-and-hiring) | Apply, demonstrate relevant capability and receive usable feedback. | Check tasks, appropriate alternatives, job-relevant evidence and challenge routes; conversion does not prove fairness. |
+| [Phase 3: Onboarding and Early Experience](Accessibility%20in%20the%20Employee%20Lifecycle.md#phase-3-onboarding-and-early-experience) | Start work with usable tools, information and agreed support. | Check real pre-start and induction tasks and voluntary feedback; a completed checklist does not establish sustained access. |
+| [Phase 4: Day-to-Day Work and Enablement](Accessibility%20in%20the%20Employee%20Lifecycle.md#phase-4-day-to-day-work-and-enablement) | Use systems, benefits, communication and work arrangements with independence and chosen assistance. | Check complete tasks, effort, privacy, errors and support in context; a workaround is not equivalent access. |
+| [Phase 5: Career Development and Progression](Accessibility%20in%20the%20Employee%20Lifecycle.md#phase-5-career-development-and-progression) | Access development, feedback, relevant assessment and progression opportunities. | Check usable learning and career routes and actual employee experience; do not attribute promotion or retention differences to a programme without evidence. |
+| [Phase 6: Exit and Alumni Engagement](Accessibility%20in%20the%20Employee%20Lifecycle.md#phase-6-exit-and-alumni-engagement) | Leave with usable support and choose whether to give feedback or maintain alumni contact. | Check exit tasks and optional feedback; no default transfer of confidential employment or health records. |
+
+For each phase or handover, follow [applying the framework and reviewing transitions](Accessibility%20in%20the%20Employee%20Lifecycle.md#applying-the-framework-and-reviewing-transitions), [cross-cutting manager capability](Accessibility%20in%20the%20Employee%20Lifecycle.md#cross-cutting-requirement-manager-capability) and [evidence and decision boundaries](Evidence_and_Decision_Boundaries.md).
 
 These phases overlap. Absence/return, changing needs, manager or role changes, new systems and redeployment may revisit several phases. Check continuity of effective arrangements rather than treating access as completed at hire. A line manager may coordinate while technology, HR, facilities, procurement or other authorised owners control delivery. Do not leave the affected person to navigate those boundaries alone.
 

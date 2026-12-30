@@ -213,4 +213,25 @@ class PublicSourceCheck(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'approved public'):public_source()
 
 
+
+class CatalogueNavigation(unittest.TestCase):
+    def test_catalogue_routes_match_source(self):
+        import re
+        from urllib.parse import unquote
+        source=ROOT/'Accessibility in the Employee Lifecycle.md'
+        headings=re.findall('^# (Phase \\d+: .+)$',source.read_text(),re.M)
+        self.assertEqual(6,len(headings))
+        body=(ROOT/'README.md').read_text().split('## Lifecycle model',1)[1].split('## Use and limits',1)[0]
+        links=re.findall(r'^\| \[([^\]]+)\]\(([^)]+)\)',body,re.M)
+        self.assertEqual(headings,[label for label,_ in links])
+        for label,target in links:
+            path,fragment=target.split('#',1)
+            self.assertEqual(source,ROOT/unquote(path))
+            self.assertEqual(re.sub(r'[^\w\- ]','',label.lower()).replace(' ','-'),fragment)
+
+    def test_catalogue_source_review(self):
+        import hashlib
+        # A source edit requires reviewing the route descriptions and updating this digest.
+        self.assertEqual('e2fa9fa27c7720356bac16547a08884f9db8fc49eef2a45e64a72bd71863ca61',hashlib.sha256((ROOT/'Accessibility in the Employee Lifecycle.md').read_bytes()).hexdigest())
+
 if __name__=='__main__':unittest.main()

@@ -82,7 +82,7 @@ Do not require unnecessary diagnostic disclosure, recommend involuntary assistiv
 
 ## 7. Lifecycle-specific focus
 
-Use all six source phases without forcing a linear journey. Check accessible attraction materials and truthful claims; usable recruitment and relevant assessment; pre-start readiness and induction; daily systems, benefits and communication; learning, feedback and progression; and respectful exit with optional alumni contact. Return, redeployment, manager changes, new systems and changing needs can cross several phases.
+Use the [linked lifecycle model](README.md#lifecycle-model) for phase and evidence navigation, then read the owning guide and decision boundaries. It is not a separate source of authority or evidence. Use all six source phases without forcing a linear journey. Check accessible attraction materials and truthful claims; usable recruitment and relevant assessment; pre-start readiness and induction; daily systems, benefits and communication; learning, feedback and progression; and respectful exit with optional alumni contact. Return, redeployment, manager changes, new systems and changing needs can cross several phases.
 
 Use [the HR practice repository](https://github.com/Double-FW/Inclusion-for-Managers-and-HR-Systems) for detailed workflows and decision routes. Linking does not import its content, renew its legal reviews or adopt its policies. Preserve the local lifecycle frame and the specialist source’s own scope.
 
