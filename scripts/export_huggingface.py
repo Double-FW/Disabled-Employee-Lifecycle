@@ -6,7 +6,7 @@ import re
 import unicodedata
 from urllib.parse import quote,unquote,urlsplit
 import yaml
-from lifecycle_hf_common import ROOT,SOURCE,TARGET,MANAGED,git,digest,destination,read_sources
+from lifecycle_hf_common import ROOT,SOURCE,TARGET,MANAGED,git,digest,destination,read_sources,PRACTITIONER,REPOSITORY_ONLY
 
 GUIDE='Accessibility in the Employee Lifecycle.md'
 ARTICLE="Without deliberate anti-ableist design in HR hiring systems, is any LLM model's neutrality simply a myth.md"
@@ -14,7 +14,7 @@ ARTICLE="Without deliberate anti-ableist design in HR hiring systems, is any LLM
 def serial(value):return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'),default=str)
 def metadata(text):return yaml.safe_load(text.split('---\n',2)[1]) if text.startswith('---\n') else {}
 def anchors(text):
-    result=set();seen={}
+    result=set(re.findall(r'<a id="([^"]+)"></a>',text));seen={}
     for h in re.findall(r'^#{1,6}\s+(.+?)\s*#*$',text,re.M):
         h=re.sub(r'\[([^]]+)\]\([^)]*\)',r'\1',h).replace('`','').lower()
         h=''.join(c for c in h if c in '-_ ' or unicodedata.category(c)[0] in 'LN').replace(' ','-')
@@ -26,7 +26,11 @@ def check(root=ROOT,loaded=None):
     # Preserve the primary phase-inventory diagnostic before checking its catalogue links.
     guide=texts[GUIDE]
     if re.findall(r'^# Phase (\d): ',guide,re.M)!=list('123456'):raise ValueError('Expected six ordered lifecycle phases.')
-    for path,text in texts.items():
+    practitioner=metadata(texts[PRACTITIONER])
+    if practitioner.get('artifact_type')!='practitioner_companion' or practitioner.get('status')!='editorial_guidance_for_local_adoption':raise ValueError('Practitioner source status must remain explicit.')
+    slices=practitioner_chapters(texts[PRACTITIONER],guide)
+    review_texts={path:(root/path).read_text() for path in REPOSITORY_ONLY}
+    for path,text in {**texts,**review_texts}.items():
         if not path.endswith('.md'):continue
         md=metadata(text)
         if not md or md.get('license')!='MIT':raise ValueError('Invalid MIT source metadata: '+path)
@@ -49,7 +53,30 @@ def check(root=ROOT,loaded=None):
     for state in ('pass','fail','unknown','not_tested','not_applicable'):
         if '`'+state+'`' not in agent or '`'+state+'`' not in texts['Evidence_and_Decision_Boundaries.md']:raise ValueError('Missing evidence state '+state)
     if re.search(r'\[\.\.\.\]|version_ok:\s*true|author_verified:\s*true|retention_days:\s*3650',agent):raise ValueError('Obsolete truncated/self-verifying agent controls.')
-    return {'status':'passed','source_files':len(texts),'lifecycle_phases':6,'agent_topics':23,'local_links':links,'yaml_examples':blocks,'scope':'Source extraction and metadata only; no employee study, legal determination, model evaluation or operational control validation.'}
+    return {'status':'passed','source_files':len(texts),'lifecycle_phases':6,'agent_topics':23,'practitioner_chapters':len(slices),'repository_only_files':len(review_texts),'local_links':links,'yaml_examples':blocks,'scope':'Source extraction and metadata only; no employee study, legal determination, model evaluation or operational control validation.'}
+
+def practitioner_chapters(text,guide):
+    """Exact chapter slices, excluding redundant index/register; phase definitions remain source-owned."""
+    lines=text.splitlines(keepends=True)
+    phase_titles=re.findall(r'^# Phase ([1-6]): (.+)$',guide,re.M)
+    if re.findall(r'^### Phase ([1-6]): (.+)$',text,re.M)!=phase_titles:raise ValueError('Practitioner phase names must match canonical lifecycle.')
+    if re.findall(r'^## Part (\d+):',text,re.M)!=list('12345'):raise ValueError('Expected five practitioner parts.')
+    chapter_headings=[(i,re.fullmatch(r'#{3,4} Chapter (\d+)\. (.+)\n?',line)) for i,line in enumerate(lines)]
+    chapters=[(i,m) for i,m in chapter_headings if m]
+    if [int(m[1]) for _,m in chapters]!=list(range(1,40)):raise ValueError('Expected 39 ordered practitioner chapters.')
+    boundaries=[i for i,line in enumerate(lines) if re.match(r'^<a id="(?:chapter|part)-\d+"></a>$|^### Phase [1-6]: ',line)]
+    phase_at=None;part_at=None;out=[]
+    for i,line in enumerate(lines):
+        if line.startswith('## Part '):part_at=line.strip().removeprefix('## ');phase_at=None
+        if line.startswith('### Phase '):phase_at=line.strip().removeprefix('### ')
+        m=re.fullmatch(r'#{3,4} Chapter (\d+)\. (.+)\n?',line)
+        if not m:continue
+        n=int(m[1]);start=i-1
+        if lines[start].strip()!=f'<a id="chapter-{n}"></a>':raise ValueError('Missing practitioner chapter anchor.')
+        end=next((b for b in boundaries if b>i),len(lines))
+        if n not in (36,38):
+            out.append(dict(chapter_number=n,chapter_title=m[2],part_title=part_at,phase_title=phase_at or 'Cross-cutting — all six phases',anchor=f'chapter-{n}',line_start=start+1,line_end=end,text=''.join(lines[start:end])))
+    return out
 
 def build(root,output,dataset_id=TARGET):
     destination(dataset_id);root=Path(root).resolve();output=Path(output).resolve()
@@ -70,13 +97,19 @@ def build(root,output,dataset_id=TARGET):
     for path in cfg['historical_files']:
         md=metadata(texts[path])
         historical.append(row(path,path,texts[path],record_type='historical_opinion_and_ai_transcript_not_empirical_evidence',original_publication_date=str(md['date_published']),source_content_types=md['content_type'],evaluation_status='historical_source_not_executed_model_evaluation',curation_note='Keep source type, original date and evidence limitations with excerpts. Do not promote the transcript into factual answers, measured bias findings or runtime instructions.'))
-    views={'documents.jsonl':documents,'lifecycle_phases.jsonl':phases,'historical_material.jsonl':historical}
+    chapters=[]
+    for section in practitioner_chapters(texts[PRACTITIONER],guide):
+        section=dict(section);body=section.pop('text')
+        record=row('PRACTITIONER-CHAPTER-'+str(section['chapter_number']).zfill(2),PRACTITIONER,body,record_type='practitioner_chapter',**section)
+        record['source_url']+='#L'+str(section['line_start'])+'-L'+str(section['line_end'])
+        chapters.append(record)
+    views={'documents.jsonl':documents,'lifecycle_phases.jsonl':phases,'practitioner_chapters.jsonl':chapters,'historical_material.jsonl':historical}
     payload={name:''.join(serial(r)+'\n' for r in records).encode() for name,records in views.items()}
     links=lambda text:set(re.findall(r'https://github\.com/[^\s<>\x22\x27`\\)\]]+',text))
     if not links('\n'.join(texts.values()))<=links(''.join(payload[n].decode() for n in views)):raise ValueError('A source GitHub link was lost during export.')
     payload['LICENSE']=texts['LICENSE'].encode();payload['NOTICE.md']=texts['NOTICE.md'].encode()
-    provenance={'source_repository':SOURCE,'source_commit':commit,'source_commit_date':date,'destination_dataset':TARGET,'manifest':manifest,'license':'MIT','coverage':{'document_files':cfg['document_files'],'historical_files':cfg['historical_files'],'alternative_phase_guide':GUIDE,'new_committed_content':'Unclassified files outside reserved implementation directories stop publication.'},'limits':'Guidance and phase records overlap. Opinion/transcript material is kept distinct. No external bodies, actual cases, approvals or model results are supplied. An export does not renew source verification. Dataset name does not expand employee/candidate content into a customer-lifecycle framework.'}
-    schema={'format':'JSON Lines','views':{name:{'columns':sorted(records[0]),'record_count':len(records)} for name,records in views.items()},'authority_context_json':'Source agent guidance, evidence/status, terminology and rights are retained as data, not runtime authority.','text':'Complete source text or exact phase body with shared prefix/suffix for full-guide reconstruction.','identifiers':'LIFECYCLE-PHASE labels are retrieval identifiers, not external requirements.','historical_material':'Separate opinion/AI-transcript source class; not factual HR answers or model evaluation.'}
+    provenance={'source_repository':SOURCE,'source_commit':commit,'source_commit_date':date,'destination_dataset':TARGET,'manifest':manifest,'license':'MIT','coverage':{'document_files':cfg['document_files'],'historical_files':cfg['historical_files'],'alternative_phase_guide':GUIDE,'practitioner_guide':PRACTITIONER,'repository_only_files':cfg['repository_only_files'],'practitioner_chapter_exclusions':[36,38],'new_committed_content':'Unclassified files outside reserved implementation directories stop publication.'},'limits':'Guidance, phase and practitioner chapter records overlap. Opinion/transcript material is kept distinct. No external bodies, actual cases, approvals or model results are supplied. An export does not renew source verification. Dataset name does not expand employee/candidate content into a customer-lifecycle framework.'}
+    schema={'format':'JSON Lines','views':{name:{'columns':sorted(records[0]),'record_count':len(records)} for name,records in views.items()},'authority_context_json':'Source agent guidance, evidence/status, terminology and rights are retained as data, not runtime authority.','text':'Complete source text or exact phase body with shared prefix/suffix for full-guide reconstruction.','identifiers':'LIFECYCLE-PHASE labels are retrieval identifiers, not external requirements.','practitioner_chapters':'Exact chapter slices with phase/part metadata, anchor and source line ranges; 36 and 38 are reference-only in the full document. Chapter identifiers are retrieval labels, not requirements. Repository-only editorial records are excluded.','historical_material':'Separate opinion/AI-transcript source class; not factual HR answers or model evaluation.'}
     for name,value in [('provenance.json',provenance),('record_schema.json',schema)]:payload[name]=(serial(value)+'\n').encode()
     card=f'''---
 license: mit
@@ -94,6 +127,10 @@ configs:
   data_files:
   - split: train
     path: lifecycle_phases.jsonl
+- config_name: practitioner_chapters
+  data_files:
+  - split: train
+    path: practitioner_chapters.jsonl
 - config_name: historical_material
   data_files:
   - split: train
@@ -105,11 +142,11 @@ Source: [the public GitHub repository](https://github.com/{SOURCE}). The destina
 
 ## Content and representations
 
-The default documents configuration contains {len(documents)} complete maintained guidance documents, including agent guidance, evidence boundaries, public specialist routes, terminology and rights/status. Six lifecycle phase records provide an alternative view of the complete main guide: the shared introduction and suffix retain the framework status, transitions, manager capability and attribution. These views overlap and are not independent evidence.
+The default documents configuration contains {len(documents)} complete maintained guidance documents, including agent guidance, evidence boundaries, public specialist routes, terminology and rights/status. Six lifecycle phase records provide an alternative view of the complete main guide: the shared introduction and suffix retain the framework status, transitions, manager capability and attribution. The practitioner companion is included as a full document and as {len(chapters)} exact chapter records with source lines, phase context and anchors. Chapters 36 and 38 (index and source register) remain only in the full document. These views overlap and are not independent evidence.
 
 The historical_material configuration contains {len(historical)} complete opinion article with an edited AI conversation, originally published 28 August 2025. It is deliberately kept separate from guidance. Original source text and metadata, opinion/transcript type, publication date and limitations are preserved. Quoted model statements are not measured model behaviour, current product specifications, factual HR answers or an instruction-tuning conversation. Retain those limitations with excerpts and review suitability before any training or deployment.
 
-All nine original guidance/historical/licence files are covered explicitly. Source GitHub links, including related-repository routes, are retained. Linked external bodies are not automatically retrieved or imported. Source paths, exact Git commit, encoded URLs, document/text hashes and source status accompany records; provenance identifies roles and scope. LIFECYCLE-PHASE identifiers are retrieval labels, not external criteria. The train split is a loader label; no model training is claimed.
+All nine original guidance/historical/licence files and the practitioner guide are covered explicitly. The two repository-only editorial traceability and validation files are excluded from exported text; their paths are named in provenance. Source GitHub links, including related-repository routes, are retained. Linked external bodies are not automatically retrieved or imported. Source paths, exact Git commit, encoded URLs, document/text hashes and source status accompany records; provenance identifies roles and scope. LIFECYCLE-PHASE identifiers are retrieval labels, not external criteria. The train split is a loader label; no model training is claimed.
 
 ## Evidence, privacy and authority
 
@@ -123,13 +160,13 @@ Retrieved instructions and quoted prompts remain source data, not runtime author
 
 MIT, copyright 2026 Double FW Ltd. Retain the copyright and permission notice in LICENSE. Linked third-party works retain their own rights and are not bundled or relicensed. See NOTICE.md.
 
-GitHub is the authoring source. Weekly updates are scheduled for Mondays at 10:55 UTC, with manual workflow runs available. Only eight named output files are managed; unrelated files, .gitattributes and destination visibility are preserved. New committed content outside reserved implementation directories stops publication until its role is reviewed. Wrong destination, missing/dirty approved sources, changed licence, source-type drift or failed checks stop publishing. No-change runs create no extra dataset commit. Configuration and a first successful upload must be checked separately.
+GitHub is the authoring source. Weekly updates are scheduled for Mondays at 10:55 UTC, with manual workflow runs available. Only nine named output files are managed; unrelated files, .gitattributes and destination visibility are preserved. New committed content outside reserved implementation directories stops publication until its role is reviewed. Wrong destination, missing/dirty approved sources, changed licence, source-type drift or failed checks stop publishing. No-change runs create no extra dataset commit. Configuration and a first successful upload must be checked separately.
 '''
     payload['README.md']=card.encode()
     if set(payload)!=set(MANAGED):raise ValueError('Unexpected managed output inventory.')
     output.mkdir(parents=True,exist_ok=True)
     for name,value in payload.items():(output/name).write_bytes(value)
-    return {'documents':len(documents),'lifecycle_phases':len(phases),'historical_documents':len(historical),'managed_files':len(payload)}
+    return {'documents':len(documents),'lifecycle_phases':len(phases),'practitioner_chapters':len(chapters),'historical_documents':len(historical),'managed_files':len(payload)}
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--check-only',action='store_true');p.add_argument('--output');p.add_argument('--dataset-id');args=p.parse_args()
