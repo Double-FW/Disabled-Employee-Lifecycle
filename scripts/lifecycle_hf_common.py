@@ -10,8 +10,10 @@ import urllib.error
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE='Double-FW/Disabled-Employee-Lifecycle'
 TARGET='GarethFW/Disabled_Employee_Customer_Lifecycle'
-MANAGED=('README.md','LICENSE','NOTICE.md','documents.jsonl','lifecycle_phases.jsonl','historical_material.jsonl','provenance.json','record_schema.json')
+MANAGED=('README.md','LICENSE','NOTICE.md','documents.jsonl','lifecycle_phases.jsonl','practitioner_chapters.jsonl','historical_material.jsonl','provenance.json','record_schema.json')
 CONFIG='huggingface/export-config.json'
+PRACTITIONER='Inclusive_Employee_Experiences_Guide.md'
+REPOSITORY_ONLY=('Inclusive_Employee_Experiences_Traceability.md','Inclusive_Employee_Experiences_Validation.md')
 
 def digest(data):return hashlib.sha256(data).hexdigest()
 def git(root,*args):return subprocess.check_output(['git','-C',str(root),*args])
@@ -35,7 +37,7 @@ def read_sources(root=ROOT):
     destination(cfg['destination_dataset'])
     paths=cfg['source_files']
     if not isinstance(paths,list) or len(paths)!=len(set(paths)) or not all(isinstance(p,str) for p in paths):raise ValueError('Source allowlist must contain unique paths.')
-    required_docs=set(['README.md', 'AGENTS.md', 'Accessibility in the Employee Lifecycle.md', 'Evidence_and_Decision_Boundaries.md', 'Terminology_Alignment.md', 'Related_Double_FW_Guidance.md', 'NOTICE.md'])
+    required_docs=set(['README.md', 'AGENTS.md', 'Accessibility in the Employee Lifecycle.md', 'Evidence_and_Decision_Boundaries.md', 'Terminology_Alignment.md', 'Related_Double_FW_Guidance.md', 'NOTICE.md', PRACTITIONER])
     required=required_docs|{'LICENSE', "Without deliberate anti-ableist design in HR hiring systems, is any LLM model's neutrality simply a myth.md"}
     if not required<=set(paths):raise ValueError('Required guidance, authority and historical source must remain included.')
     documents=cfg['document_files'];historical=cfg['historical_files']
@@ -44,8 +46,15 @@ def read_sources(root=ROOT):
     if any(a & b for i,a in enumerate(roles) for b in roles[i+1:]):raise ValueError('Source roles must not overlap.')
     if set(paths)!=set().union(*roles):raise ValueError('Every approved source needs an explicit export role.')
     if not required_docs<=set(documents) or historical!=["Without deliberate anti-ableist design in HR hiring systems, is any LLM model's neutrality simply a myth.md"] or cfg['phase_guide']!='Accessibility in the Employee Lifecycle.md':raise ValueError('Keep required guidance and the historical article in their separate source classes.')
+    repository_only=cfg.get('repository_only_files')
+    if repository_only!=list(REPOSITORY_ONLY) or cfg.get('practitioner_guide')!=PRACTITIONER or set(repository_only)&set(paths):raise ValueError('Keep exact practitioner and repository-only editorial roles.')
+    for path in repository_only:
+        data,_=committed(root,path)
+        working=Path(root)/path
+        if not working.is_file() or working.is_symlink() or working.read_bytes()!=data:raise ValueError('Working repository-only source differs from committed snapshot: '+path)
+        if any(x in data.decode('utf-8') for x in ['chatgpt.com/library?','account_id=personal','file_id=libfile_']):raise ValueError('Personal source-access locator in repository-only review: '+path)
     tracked=git(root,'ls-tree','-r','--name-only','-z','HEAD').decode().split('\0')
-    unclassified=[p for p in tracked if p and p not in paths and not p.startswith(('.github/','scripts/','tests/','huggingface/'))]
+    unclassified=[p for p in tracked if p and p not in paths and p not in repository_only and not p.startswith(('.github/','scripts/','tests/','huggingface/'))]
     if unclassified:raise ValueError('New committed content is not classified for export: '+', '.join(unclassified))
     texts={};manifest=[entry]
     for path in paths:
