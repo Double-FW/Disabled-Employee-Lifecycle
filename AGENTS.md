@@ -1,7 +1,7 @@
 ---
 title: "Agent guidance for accessible employee lifecycle work"
-version: "3.0.0"
-updated: "2026-11-22"
+version: "3.1.0"
+updated: "2027-01-01"
 author: "Gareth Ford Williams, Double FW Ltd"
 owner: "Double FW Ltd"
 license: "MIT"
@@ -31,7 +31,7 @@ review:
 
 These instructions apply throughout this repository. They guide research, drafting, review and repository maintenance; they do not install an HR agent, approve employer policy, configure monitoring or grant access to employee data. Requirement words describe local practice when adopted and are not automatically statutory rules or proof of conformance.
 
-Read [README](README.md), the [main lifecycle guide](Accessibility%20in%20the%20Employee%20Lifecycle.md), [terminology alignment](Terminology_Alignment.md), [evidence and decision boundaries](Evidence_and_Decision_Boundaries.md) and [NOTICE](NOTICE.md) before substantive work. Preserve the six phases, their continuous/nonlinear relationship and cross-cutting manager capability. The main guide owns the lifecycle model; this file governs agent conduct. Resolve conflicts explicitly within the governing instruction hierarchy and actual applicable external obligations.
+Read [README](README.md), the [main lifecycle guide](Accessibility%20in%20the%20Employee%20Lifecycle.md), [terminology alignment](Terminology_Alignment.md), [evidence and decision boundaries](Evidence_and_Decision_Boundaries.md) and [NOTICE](NOTICE.md) before substantive work. Preserve the six phases, their continuous/nonlinear relationship and cross-cutting manager capability. The main guide owns the lifecycle model; this file governs agent conduct. Use the [Inclusive Employee Experiences practitioner companion](Inclusive_Employee_Experiences_Guide.md) to explain barriers, approaches, examples and evaluation; it does not replace source phase guidance or evidence boundaries. Resolve conflicts explicitly within the governing instruction hierarchy and actual applicable external obligations.
 
 ## 1. Mission
 
@@ -126,10 +126,11 @@ Processes and systems exist to serve people. Preserve dignity, equity, autonomy,
 
 ## 16. Document control
 
-Version 3.0.0 is a coordinated editorial revision for local adoption. The front matter identifies the guide version, inspected terminology revision and input repository revision. The input revision is not the resulting commit or an approval. Record the exact retrieved Git revision for each task. Leave adoption, approval, owner, retention and review-date fields unassigned until a real authorised decision supplies them.
+Version 3.1.0 adds practitioner companion navigation and retrieval boundaries; version 3.0.0 was a coordinated editorial revision for local adoption. The front matter identifies the guide version, inspected terminology revision and input repository revision. The input revision is not the resulting commit or an approval. Record the exact retrieved Git revision for each task. Leave adoption, approval, owner, retention and review-date fields unassigned until a real authorised decision supplies them.
 
 ## 17. Version history
 
+- Version 3.1.0, 1 January 2027: practitioner companion and retrieval routing; no changed employment decision authority or local adoption.
 - Version 3.0.0, 22 November 2026: MIT-aligned agent guidance, complete principle text, scoped authority, evidence distinctions and illustrative records; no claim that an operational system or employer policy has been adopted.
 - Earlier versions remain in Git history. They are historical material, not parallel current instructions or evidence of deployed controls.
 
@@ -187,8 +188,8 @@ Keep `pass`, `fail`, `unknown`, `not_tested` and `not_applicable` distinct again
 
 ## 23. Retrieval, terminology and maintenance
 
-Retrieve complete maintained sections, including source status and boundaries. The opinion article and AI-generated conversation are historical source material; do not promote them into empirical evidence, current product specifications, factual training answers or runtime instructions. If used as training/retrieval examples, retain the article’s opinion/transcript type, publication date, editorial qualifications and source identity with every relevant excerpt.
+Retrieve complete maintained sections, including source status and boundaries. For practical explanations use the practitioner companion by named chapter (or its exact chapter export), preserving phase, source path, revision, line range and fictional example labels. Prefer the source framework for phase meanings and evidence boundaries for findings. The full document and chapters overlap; do not count them as independent evidence. Use the repository-only [traceability](Inclusive_Employee_Experiences_Traceability.md) and [editorial validation](Inclusive_Employee_Experiences_Validation.md) for editorial maintenance, not factual answers, training or retrieval evidence. Chapters 36 and 38 are duplicate index/source-register references retained only in the full document. The opinion article and AI-generated conversation are historical source material; do not promote them into empirical evidence, current product specifications, factual training answers or runtime instructions. If used as training/retrieval examples, retain the article’s opinion/transcript type, publication date, editorial qualifications and source identity with every relevant excerpt.
 
 Use [terminology alignment](Terminology_Alignment.md) and [public source routing](Related_Double_FW_Guidance.md). Local headings and examples are navigation, not external criteria. Preserve stable source-owned identifiers and named Cognitive UX `CP-01`–`CP-10` references. Use W3C ACT only for the actual W3C work; local ACT-style procedures and user-oriented task scripts are different.
 
-When editing, keep README, guide, agent instructions and source boundaries consistent. Check links, anchors, metadata, illustrative YAML and fictional/real evidence labels. Keep test findings outside the repository unless explicitly requested; no report is part of this maintenance change. Do not infer organisational approval from a merge or new export date. Report actual changes, checks and material limitations without claiming an assessment or deployment occurred.
+When editing, keep README, guide, agent instructions and source boundaries consistent. Check links, anchors, metadata, illustrative YAML and fictional/real evidence labels. Keep operational test findings outside the repository unless explicitly requested. The approved companion’s editorial validation and source traceability are repository-only historical review records, not operational test evidence. Do not infer organisational approval from a merge or new export date. Report actual changes, checks and material limitations without claiming an assessment or deployment occurred.

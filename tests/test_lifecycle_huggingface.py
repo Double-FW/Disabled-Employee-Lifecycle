@@ -44,7 +44,7 @@ class LifecycleExport(unittest.TestCase):
         subprocess.run(['git','-C',str(self.root),'-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','Fixture change'],check=True)
 
     def test_documents_preserve_full_source_and_draft_authority(self):
-        report=self.preview();self.assertEqual(7,report['documents'])
+        report=self.preview();self.assertEqual(8,report['documents'])
         for r in self.rows('documents.jsonl'):
             self.assertEqual((self.root/r['source_path']).read_text(),r['text']);self.assertIn('draft',json.loads(r['authority_context_json'])['qualification'].lower())
 
@@ -168,7 +168,7 @@ class LifecycleExport(unittest.TestCase):
         name='new-guidance/deeper/extra.md';p=self.root/name;p.parent.mkdir(parents=True)
         p.write_text('---\nlicense: MIT\nstatus: editorial_guidance\n---\n\n# Reviewed guidance\n\nComplete source.\n')
         cfg=self.root/'huggingface/export-config.json';data=json.loads(cfg.read_text());data['source_files'].append(name);data['document_files'].append(name);cfg.write_text(json.dumps(data));self.commit()
-        result=self.preview();self.assertEqual(8,result['documents'])
+        result=self.preview();self.assertEqual(9,result['documents'])
         self.assertEqual(p.read_text(),next(r['text'] for r in self.rows('documents.jsonl') if r['source_path']==name))
 
     def test_missing_phase_stops_export(self):
@@ -178,6 +178,45 @@ class LifecycleExport(unittest.TestCase):
     def test_invented_adoption_stops_export(self):
         p=self.root/'AGENTS.md';p.write_text(p.read_text().replace('adopted_by: null','adopted_by: invented'));self.commit()
         with self.assertRaisesRegex(ValueError,'Local adoption or approval metadata changed'):self.preview()
+
+    def test_practitioner_chapters_exact_scoped_and_nonoverlapping(self):
+        from lifecycle_hf_common import PRACTITIONER
+        self.assertEqual(37,self.preview()['practitioner_chapters'])
+        rows=self.rows('practitioner_chapters.jsonl')
+        lines=(self.root/PRACTITIONER).read_text().splitlines(keepends=True)
+        self.assertEqual([n for n in range(1,40) if n not in (36,38)],[r['chapter_number'] for r in rows])
+        self.assertEqual(37,len({r['id'] for r in rows}))
+        for r in rows:
+            self.assertEqual(''.join(lines[r['line_start']-1:r['line_end']]),r['text'])
+            self.assertEqual(PRACTITIONER,r['source_path'])
+            self.assertIn('#L'+str(r['line_start'])+'-L'+str(r['line_end']),r['source_url'])
+            self.assertFalse(r['empirical_evidence']);self.assertFalse(r['runtime_authority'])
+            self.assertIn('chapter-'+str(r['chapter_number']),r['anchor'])
+        self.assertTrue(all(a['line_end']<b['line_start'] for a,b in zip(rows,rows[1:])))
+        self.assertEqual(6,len({r['phase_title'] for r in rows if r['phase_title'].startswith('Phase ')}))
+        self.assertEqual((self.root/PRACTITIONER).read_text(),next(r['text'] for r in self.rows('documents.jsonl') if r['source_path']==PRACTITIONER))
+
+    def test_editorial_records_excluded_and_exact_classification(self):
+        from lifecycle_hf_common import REPOSITORY_ONLY
+        self.preview()
+        roles=json.loads((self.output/'provenance.json').read_text())['coverage']
+        self.assertEqual(list(REPOSITORY_ONLY),roles['repository_only_files'])
+        for name in MANAGED:
+            if name.endswith('.jsonl'):
+                self.assertTrue(all(r['source_path'] not in REPOSITORY_ONLY for r in self.rows(name)))
+        cfg=self.root/'huggingface/export-config.json';data=json.loads(cfg.read_text())
+        data['repository_only_files'].append('hidden.md');cfg.write_text(json.dumps(data));self.commit()
+        with self.assertRaisesRegex(ValueError,'repository-only editorial roles'):self.preview()
+
+    def test_practitioner_phase_name_change_blocks_export(self):
+        from lifecycle_hf_common import PRACTITIONER
+        p=self.root/PRACTITIONER;p.write_text(p.read_text().replace('### Phase 1: Awareness and Attraction','### Phase 1: Different'));self.commit()
+        with self.assertRaisesRegex(ValueError,'phase names must match'):self.preview()
+
+    def test_repository_only_missing_or_dirty_files_stop_export(self):
+        from lifecycle_hf_common import REPOSITORY_ONLY
+        p=self.root/REPOSITORY_ONLY[0];p.write_text(p.read_text()+'\n')
+        with self.assertRaisesRegex(ValueError,'Working repository-only source differs'):self.preview()
 
     def test_dataset_name_does_not_expand_source_scope(self):
         self.preview();card=(self.output/'README.md').read_text()
